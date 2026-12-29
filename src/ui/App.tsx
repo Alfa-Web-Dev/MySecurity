@@ -124,7 +124,7 @@ function App() {
             <div className="scroll pad">
               <h3>1. Site ownership</h3>
               <p>Required for public sites. Local and private-network addresses are exempt.</p>
-              <button onClick={() => act(async () => { const o = await window.rsl.call<{ local: boolean; fileUrl: string; token: string }>('ownership', draft.url); setNote(o.local ? 'Local address: no token needed.' : `Create ${o.fileUrl} containing exactly: ${o.token}`); })}>Show verification token</button>
+              <button onClick={() => act(async () => { const o = await window.rsl.call<{ local: boolean; fileUrl: string; token: string; meta: string }>('ownership', draft.url); setNote(o.local ? 'Local address: no token needed.' : `Use any ONE. (1) Add inside <head> of your homepage: ${o.meta}  (2) Add a DNS TXT record on your domain: ${o.token}  (3) Create ${o.fileUrl} containing: ${o.token}`); })}>Show verification token</button>
               <h3>2. Test settings</h3>
               <label>GA4 testing measurement ID <input placeholder="G-XXXXXXXXXX" value={draft.measurementId} disabled={locked} onChange={(e) => edit({ measurementId: e.target.value.trim() })} /></label>
               <p>Only hits for this ID are sent, flagged as debug and internal. All other GA hits are blocked. Confirm arrival in GA4 → Admin → DebugView.</p>

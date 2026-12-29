@@ -13,11 +13,17 @@ test('target and local host rules', () => {
   for (const h of ['example.com', '8.8.8.8', '172.32.0.1', '10.example.com', 'localhost.evil.com']) assert.ok(!isLocalHost(h), h);
 });
 
-test('ownership needs the exact token', async () => {
-  const get = (body: string, status = 200) => (async () => new Response(body, { status })) as typeof fetch;
-  assert.ok(await checkOwnership('https://a.example', 'tok', get('tok\n')));
-  assert.ok(!(await checkOwnership('https://a.example', 'tok', get('other'))));
-  assert.ok(!(await checkOwnership('https://a.example', 'tok', get('tok', 404))));
+test('ownership accepts file, homepage meta tag or DNS TXT, and nothing else', async () => {
+  const site = (pages: Record<string, string>) => (async (u: string) =>
+    new Response(pages[new URL(u).pathname] ?? '', { status: new URL(u).pathname in pages ? 200 : 404 })) as unknown as typeof fetch;
+  const noDns = async () => [] as string[][];
+  const check = (pages: Record<string, string>, dns = noDns) => checkOwnership('https://a.example', 'tok', site(pages), dns);
+  assert.ok(await check({ '/.well-known/rsl-verify.txt': 'tok\n' }));
+  assert.ok(await check({ '/': '<head><meta content="tok" name="rsl-verify"></head>' }));
+  assert.ok(await check({}, async () => [['to', 'k']]));
+  assert.ok(!(await check({ '/.well-known/rsl-verify.txt': 'other' })));
+  assert.ok(!(await check({ '/': '<head></head><body><meta name="rsl-verify" content="tok"></body>' })), 'comment areas do not count');
+  assert.ok(!(await check({ '/': '<head><!-- <meta name="rsl-verify" content="tok"> --></head>' })));
 });
 
 test('only the testing property receives GA hits', () => {

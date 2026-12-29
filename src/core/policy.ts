@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { resolveTxt } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import type { Decision, Settings } from './types';
 import { MODULES } from './types';
@@ -23,10 +24,33 @@ export function isLocalHost(hostname: string): boolean {
 export const newToken = () => 'rsl-verify-' + randomBytes(16).toString('hex');
 export const verifyPath = '/.well-known/rsl-verify.txt';
 
-export async function checkOwnership(origin: string, token: string, get: typeof fetch = fetch): Promise<boolean> {
+export const metaTag = (token: string) => `<meta name="rsl-verify" content="${token}">`;
+
+/** True if the page's <head> carries the tag. Comments and scripts are ignored. */
+export function hasMetaTag(html: string, token: string): boolean {
+  const clean = html.replace(/<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>/gi, '');
+  const head = clean.split(/<\/head>|<body\b/i)[0]!;
+  return (head.match(/<meta\b[^>]*>/gi) ?? []).some(
+    (tag) => /\sname\s*=\s*["']rsl-verify["']/i.test(tag) && tag.match(/\scontent\s*=\s*["']([^"']*)["']/i)?.[1] === token);
+}
+
+/** Any one proof is enough: token file, meta tag on the homepage, or a DNS TXT record. */
+export async function checkOwnership(
+  origin: string, token: string, get: typeof fetch = fetch,
+  txt: (host: string) => Promise<string[][]> = resolveTxt,
+): Promise<boolean> {
+  const read = async (url: string) => {
+    try {
+      const res = await get(url, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+      return res.ok ? await res.text() : '';
+    } catch {
+      return '';
+    }
+  };
+  if ((await read(origin + verifyPath)).trim() === token) return true;
+  if (hasMetaTag(await read(origin + '/'), token)) return true;
   try {
-    const res = await get(origin + verifyPath, { redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10_000) });
-    return res.ok && (await res.text()).trim() === token;
+    return (await txt(new URL(origin).hostname)).some((parts) => parts.join('').trim() === token);
   } catch {
     return false;
   }

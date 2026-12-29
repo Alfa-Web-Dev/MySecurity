@@ -36,7 +36,7 @@ npm start
 ## Use
 
 1. Enter your site's URL.
-2. For a public site, open **Verify > Show verification token** and publish it at `/.well-known/rsl-verify.txt`. Monitoring will not start without it. Local and private-network addresses are exempt.
+2. For a public site, open **Verify > Show verification token** and do any one of: add the meta tag to your homepage `<head>`, add the token as a DNS TXT record on the domain, or publish it at `/.well-known/rsl-verify.txt`. Monitoring will not start without it. Local and private-network addresses are exempt.
 3. Enter the measurement ID of a **GA4 testing property**.
 4. Set the session timer (60 s or more) and any module timers (0 = once per session; otherwise 10 s or more), then **Start**.
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { analyticsPolicy, checkOwnership, isLocalHost, newToken, parseTarget, validateSettings, verifyPath } from './policy';
+import { analyticsPolicy, checkOwnership, isLocalHost, metaTag, newToken, parseTarget, validateSettings, verifyPath } from './policy';
 import { observe } from './monitors';
 import type { Store } from './store';
 import type { BrowserDriver, Cycle, ModuleId, NetworkEntry, Observation, Settings, TestSession } from './types';
@@ -66,17 +66,17 @@ export class Controller {
   }
 
   /** What the user must publish to prove the site is theirs. */
-  ownership(rawUrl: string): { local: boolean; fileUrl: string; token: string } {
+  ownership(rawUrl: string): { local: boolean; fileUrl: string; token: string; meta: string } {
     const url = parseTarget(rawUrl);
     let token = this.store.token(url.origin);
     if (!token) this.store.saveToken(url.origin, (token = newToken()));
-    return { local: isLocalHost(url.hostname), fileUrl: url.origin + verifyPath, token };
+    return { local: isLocalHost(url.hostname), fileUrl: url.origin + verifyPath, token, meta: metaTag(token) };
   }
 
   private async authorize(rawUrl: string) {
     const o = this.ownership(rawUrl);
     if (!o.local && !(await checkOwnership(new URL(rawUrl).origin, o.token))) {
-      throw new Error(`Ownership not verified. Publish the token at ${o.fileUrl}`);
+      throw new Error('Ownership not verified. Open the Verify tab and choose "Show verification token" for three ways to prove it.');
     }
   }
 
