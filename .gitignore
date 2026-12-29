@@ -1,0 +1,10 @@
+node_modules/
+dist/
+release/
+out/
+*.sqlite
+smoke.json
+*.pfx
+*.p12
+*.keystore
+.env
