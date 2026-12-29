@@ -119,6 +119,6 @@ export async function observe(id: ModuleId, s: TestSession, settings: Settings):
   try {
     return await monitors[id](s, settings);
   } catch (e) {
-    return fail('error', e instanceof Error ? e.message : String(e));
+    return fail('error', (e instanceof Error ? e.message : String(e)).split('\n')[0]!);
   }
 }
